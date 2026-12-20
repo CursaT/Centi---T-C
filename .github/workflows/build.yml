@@ -1,0 +1,45 @@
+name: Build Centi APK
+
+on:
+  workflow_dispatch:
+  push:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # First run only: if centi-starter.zip is in the repo, unpack it into
+      # normal files, commit them, and delete the zip.
+      - name: Unpack starter zip
+        run: |
+          if [ -f centi-starter.zip ]; then
+            unzip -o centi-starter.zip
+            rm centi-starter.zip
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Unpack Centi starter" || true
+            git push || echo "Could not push the unpacked files, building anyway"
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: centi-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
