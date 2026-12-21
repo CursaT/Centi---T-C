@@ -43,6 +43,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -101,46 +105,63 @@ fun CentiApp(vm: CentiViewModel, keyStore: KeyStore, systemPrompt: String) {
         if (phase is Phase.Loading) vm.cancel() else vm.backToInput()
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.safeDrawing,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = { CentiTopBar(onSettings = { showSettings = true }) }
-    ) { padding ->
-        Box(modifier = Modifier.padding(padding).fillMaxSize()) {
-            when (phase) {
-                is Phase.Result -> ResultScreen(
-                    analysis = phase.analysis,
-                    onScanAnother = { vm.scanAnother() }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(NavyTop, NavyBottom)))
+            .drawBehind {
+                // A faint green glow in the bottom-left corner
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(CentiGreen.copy(alpha = 0.10f), Color.Transparent),
+                        center = Offset(0f, size.height),
+                        radius = size.width * 1.2f
+                    )
                 )
-                else -> InputScreen(
-                    text = vm.inputText,
-                    loading = phase is Phase.Loading,
-                    scanning = scanning,
-                    hasKey = apiKey.isNotBlank(),
-                    error = vm.error,
-                    onTextChange = { vm.inputText = it },
-                    onPaste = {
-                        val clip = clipboard.getText()?.text.orEmpty()
-                        if (clip.isBlank()) say("Your clipboard is empty.") else vm.inputText = clip
-                    },
-                    onScan = { photoPicker.launch("image/*") },
-                    onSample = {
-                        vm.inputText = SampleTrap.TEXT
-                        say("Loaded a fake, deliberately sneaky EULA.")
-                    },
-                    onAnalyze = {
-                        if (apiKey.isBlank()) {
-                            showSettings = true
-                            say("Add your free Google key first.")
-                        } else {
-                            vm.analyze(apiKey, systemPrompt)
-                        }
-                    },
-                    onClear = { vm.clearInput() },
-                    onCancel = { vm.cancel() },
-                    onOpenSettings = { showSettings = true }
-                )
+            }
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentColor = TextPrimary,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            topBar = { CentiTopBar(onSettings = { showSettings = true }) }
+        ) { padding ->
+            Box(modifier = Modifier.padding(padding).fillMaxSize()) {
+                when (phase) {
+                    is Phase.Result -> ResultScreen(
+                        analysis = phase.analysis,
+                        onScanAnother = { vm.scanAnother() }
+                    )
+                    else -> InputScreen(
+                        text = vm.inputText,
+                        loading = phase is Phase.Loading,
+                        scanning = scanning,
+                        hasKey = apiKey.isNotBlank(),
+                        error = vm.error,
+                        onTextChange = { vm.inputText = it },
+                        onPaste = {
+                            val clip = clipboard.getText()?.text.orEmpty()
+                            if (clip.isBlank()) say("Your clipboard is empty.") else vm.inputText = clip
+                        },
+                        onScan = { photoPicker.launch("image/*") },
+                        onSample = {
+                            vm.inputText = SampleTrap.TEXT
+                            say("Loaded a fake, deliberately sneaky EULA.")
+                        },
+                        onAnalyze = {
+                            if (apiKey.isBlank()) {
+                                showSettings = true
+                                say("Add your free Google key first.")
+                            } else {
+                                vm.analyze(apiKey, systemPrompt)
+                            }
+                        },
+                        onClear = { vm.clearInput() },
+                        onCancel = { vm.cancel() },
+                        onOpenSettings = { showSettings = true }
+                    )
+                }
             }
         }
     }
@@ -174,20 +195,7 @@ private fun CentiTopBar(onSettings: () -> Unit) {
     TopAppBar(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = ShieldIcon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+                CentipedeLogo(modifier = Modifier.size(44.dp))
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = "Centi",
@@ -198,10 +206,14 @@ private fun CentiTopBar(onSettings: () -> Unit) {
         },
         actions = {
             IconButton(onClick = onSettings) {
-                Icon(imageVector = Icons.Default.Settings, contentDescription = "Settings")
+                Icon(imageVector = Icons.Default.Settings, contentDescription = "Settings", tint = TextMuted)
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Transparent,
+            titleContentColor = TextPrimary,
+            actionIconContentColor = TextMuted
+        )
     )
 }
 
@@ -218,6 +230,7 @@ private fun SettingsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = Color(0xFF181D2D),
         title = { Text("Settings") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -258,7 +271,7 @@ private fun SettingsDialog(
                 Text(
                     text = "aistudio.google.com/apikey",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
+                    color = CentiGreen
                 )
             }
         },

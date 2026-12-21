@@ -7,7 +7,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,27 +14,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,14 +36,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 private val LOADING_MESSAGES = listOf(
@@ -66,6 +59,9 @@ private val LOADING_MESSAGES = listOf(
     "Reading the part nobody reads\u2026",
     "Asking the fine print to speak up\u2026"
 )
+
+private val FieldFill = Color(0xFF0F2318)
+private val FieldStroke = Color(0xFF2FA34A)
 
 @Composable
 fun InputScreen(
@@ -88,14 +84,14 @@ fun InputScreen(
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 22.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
             text = "Read the fine print before you sign your soul away.",
             style = MaterialTheme.typography.titleMedium,
             fontStyle = FontStyle.Italic,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = TextMuted
         )
 
         if (!hasKey) {
@@ -107,141 +103,135 @@ fun InputScreen(
         } else {
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                ActionChip("\uD83D\uDCCB", "Paste", onPaste)
-                ActionChip("\uD83D\uDCF7", "Scan photo", onScan)
-                ActionChip("\uD83C\uDFA3", "Sample trap", onSample)
+                CentiChip(ClipboardIcon, "Paste", onPaste)
+                CentiChip(CameraIcon, "Scan photo", onScan)
+                CentiChip(HookIcon, "Sample trap", onSample)
             }
 
             if (scanning) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = CentiGreen,
+                    trackColor = Color(0xFF1B2A20)
+                )
             }
 
-            OutlinedTextField(
-                value = text,
-                onValueChange = onTextChange,
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = {
-                    Text("Paste terms & conditions here, or share text to Centi from another app")
-                },
-                shape = RoundedCornerShape(20.dp),
-                minLines = 8,
-                maxLines = 12,
-                supportingText = {
-                    if (text.isNotEmpty()) Text("${text.length} characters")
-                }
-            )
+            SegmentedTextBox(text = text, onTextChange = onTextChange)
+
+            if (text.isNotEmpty()) {
+                Text(
+                    text = "${text.length} characters",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextMuted,
+                    modifier = Modifier.align(Alignment.End)
+                )
+            }
         }
 
         if (error != null) {
             ErrorCard(error)
         }
 
-        Button(
+        CentipedeButton(
+            text = if (loading) "Reading the fine print\u2026" else "Analyze Fine Print",
+            enabled = text.isNotBlank(),
+            loading = loading,
             onClick = {
                 if (!loading) {
                     focus.clearFocus()
                     onAnalyze()
                 }
-            },
-            enabled = text.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(50)
-        ) {
-            if (loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text("Reading the fine print\u2026", fontWeight = FontWeight.Bold)
-            } else {
-                Text("Analyze Fine Print", fontWeight = FontWeight.Bold)
             }
-        }
+        )
 
         if (loading) {
             TextButton(onClick = onCancel, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Cancel")
+                Text("Cancel", color = TextMuted)
             }
         } else if (text.isNotEmpty()) {
             TextButton(onClick = onClear, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Icon(
                     imageVector = Icons.Default.Clear,
                     contentDescription = null,
+                    tint = TextMuted,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Clear")
+                Text("Clear", color = TextMuted)
             }
         }
 
-        Disclaimer(modifier = Modifier.padding(top = 8.dp, bottom = 16.dp))
+        Disclaimer(modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** The text box, drawn as a stack of centipede body segments. */
 @Composable
-private fun ActionChip(emoji: String, label: String, onClick: () -> Unit) {
-    AssistChip(
-        onClick = onClick,
-        label = { Text(label) },
-        leadingIcon = { Text(emoji) },
-        shape = RoundedCornerShape(50)
+private fun SegmentedTextBox(text: String, onTextChange: (String) -> Unit) {
+    val style = TextStyle(color = TextPrimary, fontSize = 16.sp, lineHeight = 24.sp)
+    BasicTextField(
+        value = text,
+        onValueChange = onTextChange,
+        modifier = Modifier
+            .fillMaxWidth()
+            .segmentedField(fill = FieldFill, stroke = FieldStroke)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        textStyle = style,
+        cursorBrush = SolidColor(CentiGreen),
+        minLines = 8,
+        maxLines = 8,
+        decorationBox = { inner ->
+            Box {
+                if (text.isEmpty()) {
+                    Text(
+                        text = "Paste terms & conditions here, or share text to Centi from another app",
+                        style = style,
+                        color = TextMuted
+                    )
+                }
+                inner()
+            }
+        }
     )
 }
 
 @Composable
 private fun KeyNudge(onOpenSettings: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    SegmentCard(tone = GreenTone) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "Add your free Google key in Settings to get started.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = TextPrimary,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = onOpenSettings) { Text("Add key") }
+            TextButton(onClick = onOpenSettings) { Text("Add key", color = CentiGreen) }
         }
     }
 }
 
 @Composable
 private fun ErrorCard(message: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    SegmentCard(tone = severityTone(com.centi.app.model.Severity.HIGH)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = Icons.Default.Warning,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onErrorContainer
+                tint = Color(0xFFFF8A80)
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer
+                color = TextPrimary
             )
         }
     }
 }
 
-/** A pulsing shield and a joke that changes every two seconds. */
+/** A pulsing centipede and a joke that changes every two seconds. */
 @Composable
 private fun LoadingPanel() {
     var index by remember { mutableStateOf(0) }
@@ -254,8 +244,8 @@ private fun LoadingPanel() {
 
     val transition = rememberInfiniteTransition(label = "pulse")
     val pulse by transition.animateFloat(
-        initialValue = 0.88f,
-        targetValue = 1.12f,
+        initialValue = 0.9f,
+        targetValue = 1.1f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -263,43 +253,29 @@ private fun LoadingPanel() {
         label = "pulseScale"
     )
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
+    SegmentCard(tone = GreenTone, modifier = Modifier.padding(vertical = 4.dp)) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 36.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(96.dp)
-                    .scale(pulse)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = ShieldIcon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(52.dp)
-                )
-            }
+            CentipedeLogo(modifier = Modifier.size(104.dp).scale(pulse))
 
             Crossfade(targetState = index, label = "loadingMessage") { i ->
                 Text(
                     text = LOADING_MESSAGES[i],
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    color = TextPrimary
                 )
             }
 
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = CentiGreen,
+                trackColor = Color(0xFF1B2A20)
+            )
         }
     }
 }
