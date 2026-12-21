@@ -36,7 +36,7 @@ class LlmPolicyAnalyzer(
 
         val parsed = ResultParser.parse(raw)
         return parsed.copy(
-            findings = QuoteVerifier.verify(input, parsed.findings),
+            redFlags = QuoteVerifier.verify(input, parsed.redFlags),
             wasTruncated = truncated
         )
     }

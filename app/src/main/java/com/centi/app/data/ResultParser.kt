@@ -2,54 +2,59 @@ package com.centi.app.data
 
 import com.centi.app.model.Analysis
 import com.centi.app.model.CentiException
-import com.centi.app.model.Finding
+import com.centi.app.model.Risk
+import com.centi.app.model.RedFlag
 import com.centi.app.model.Severity
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/** Turns the model's JSON reply into app models. Tolerates stray text or code fences around the JSON. */
+/** Turns the model's JSON reply into app models. Tolerates code fences and stray text around the JSON. */
 object ResultParser {
+
+    private const val MALFORMED = "Couldn't read the analysis. Try again."
 
     fun parse(raw: String): Analysis {
         val obj = try {
             JSONObject(extractJson(raw))
         } catch (e: JSONException) {
-            throw CentiException("Couldn't read the analysis. Try again.")
+            throw CentiException(MALFORMED)
         }
 
         if (!obj.optBoolean("is_policy", true)) {
             throw CentiException(
-                obj.optString("summary").ifBlank { "That doesn't look like terms or a policy." }
+                obj.optString("headline").ifBlank { "That doesn't look like terms or a policy." }
             )
         }
 
-        val findings = obj.optJSONArray("findings").objects().map { f ->
-            Finding(
-                category = f.optString("category", "Other"),
+        val headline = obj.optString("headline").trim()
+        if (headline.isEmpty() && !obj.has("red_flags")) throw CentiException(MALFORMED)
+
+        val flags = obj.optJSONArray("red_flags").objects().map { f ->
+            RedFlag(
+                category = f.optString("category").ifBlank { "Other" },
                 severity = Severity.from(f.optString("severity")),
-                title = f.optString("title"),
-                quote = f.optString("quote"),
-                explanation = f.optString("explanation"),
-                action = f.optString("what_you_can_do")
+                clauseSummary = f.optString("clause_summary").trim(),
+                exactQuote = f.optString("exact_quote").trim()
             )
-        }.sortedBy { it.severity.ordinal }
+        }.filter { it.clauseSummary.isNotEmpty() }
+            .sortedBy { it.severity.ordinal }
 
         return Analysis(
-            documentType = obj.optString("document_type", "Terms"),
-            riskLevel = Severity.from(obj.optString("risk_level")),
-            summary = obj.optString("summary"),
-            findings = findings,
-            goodNews = obj.optJSONArray("good_news").strings(),
-            unclear = obj.optJSONArray("unclear").strings()
+            overallRisk = Risk.from(obj.optString("overall_risk")),
+            headline = headline.ifEmpty { "Here's what Centi found." },
+            tldr = obj.optJSONArray("tldr").strings(),
+            redFlags = flags
         )
     }
 
+    /** Strips ```json fences, then keeps everything from the first { to the last }. */
     private fun extractJson(raw: String): String {
-        val start = raw.indexOf('{')
-        val end = raw.lastIndexOf('}')
-        if (start < 0 || end <= start) throw CentiException("Couldn't read the analysis. Try again.")
-        return raw.substring(start, end + 1)
+        val cleaned = raw.replace(Regex("```[a-zA-Z]*"), "").trim()
+        val start = cleaned.indexOf('{')
+        val end = cleaned.lastIndexOf('}')
+        if (start < 0 || end <= start) throw CentiException(MALFORMED)
+        return cleaned.substring(start, end + 1)
     }
 
     private fun JSONArray?.objects(): List<JSONObject> {
@@ -59,6 +64,6 @@ object ResultParser {
 
     private fun JSONArray?.strings(): List<String> {
         if (this == null) return emptyList()
-        return (0 until length()).map { optString(it) }.filter { it.isNotBlank() }
+        return (0 until length()).map { optString(it).trim() }.filter { it.isNotEmpty() }
     }
 }

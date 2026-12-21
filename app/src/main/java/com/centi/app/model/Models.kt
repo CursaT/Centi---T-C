@@ -1,34 +1,43 @@
 package com.centi.app.model
 
-enum class Severity {
-    HIGH, MEDIUM, LOW;
+enum class Risk {
+    GREEN, YELLOW, RED;
 
     companion object {
-        fun from(value: String?): Severity = when (value?.trim()?.lowercase()) {
-            "high" -> HIGH
-            "medium" -> MEDIUM
-            else -> LOW
+        /** Anything unrecognized is treated as YELLOW, never as "safe". */
+        fun from(value: String?): Risk = when (value?.trim()?.uppercase()) {
+            "GREEN" -> GREEN
+            "RED" -> RED
+            else -> YELLOW
         }
     }
 }
 
-data class Finding(
+enum class Severity {
+    HIGH, MEDIUM, LOW;
+
+    companion object {
+        fun from(value: String?): Severity = when (value?.trim()?.uppercase()) {
+            "HIGH" -> HIGH
+            "LOW" -> LOW
+            else -> MEDIUM
+        }
+    }
+}
+
+data class RedFlag(
     val category: String,
     val severity: Severity,
-    val title: String,
-    val quote: String,
-    val explanation: String,
-    val action: String,
+    val clauseSummary: String,
+    val exactQuote: String,
     val quoteVerified: Boolean = false
 )
 
 data class Analysis(
-    val documentType: String,
-    val riskLevel: Severity,
-    val summary: String,
-    val findings: List<Finding>,
-    val goodNews: List<String>,
-    val unclear: List<String>,
+    val overallRisk: Risk,
+    val headline: String,
+    val tldr: List<String>,
+    val redFlags: List<RedFlag>,
     val wasTruncated: Boolean = false
 )
 
