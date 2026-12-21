@@ -10,8 +10,8 @@ class KeyStore(context: Context) {
     private val prefs = context.getSharedPreferences("centi", Context.MODE_PRIVATE)
 
     var apiKey: String
-        get() = prefs.getString("api_key", "").orEmpty()
+        get() = prefs.getString("gemini_api_key", "").orEmpty()
         set(value) {
-            prefs.edit().putString("api_key", value.trim()).apply()
+            prefs.edit().putString("gemini_api_key", value.trim()).apply()
         }
 }

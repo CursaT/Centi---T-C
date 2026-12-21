@@ -16,9 +16,10 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
-import com.centi.app.data.ClaudeClient
+import com.centi.app.data.GeminiClient
+import com.centi.app.data.LlmClient
 import com.centi.app.data.KeyStore
-import com.centi.app.domain.ClaudePolicyAnalyzer
+import com.centi.app.domain.LlmPolicyAnalyzer
 import com.centi.app.model.Analysis
 import com.centi.app.model.CentiException
 import com.centi.app.model.Finding
@@ -73,7 +74,7 @@ class MainActivity : Activity() {
         val text = textInput.text.toString()
 
         if (key.isEmpty()) {
-            showError("Add your Anthropic API key first.")
+            showError("Add your Google AI Studio API key first.")
             return
         }
         if (text.isBlank()) {
@@ -89,7 +90,9 @@ class MainActivity : Activity() {
         keyStore.apiKey = key
         setBusy(true)
 
-        val analyzer = ClaudePolicyAnalyzer(ClaudeClient(key), systemPrompt)
+        // To use Claude instead: val client: LlmClient = ClaudeClient(key)
+        val client: LlmClient = GeminiClient(key)
+        val analyzer = LlmPolicyAnalyzer(client, systemPrompt)
         io.execute {
             var analysis: Analysis? = null
             var error: String? = null
@@ -128,12 +131,13 @@ class MainActivity : Activity() {
         root.addView(tv("Read the fine print so you don't have to.", 15f, color = MUTED))
 
         keyInput = EditText(this).apply {
-            hint = "Anthropic API key"
+            hint = "Google AI Studio API key"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine()
             setText(keyStore.apiKey)
         }
         root.addView(keyInput.spaced(20))
+        root.addView(tv("Get a free key at aistudio.google.com/apikey", 12f, color = MUTED).spaced(4))
 
         textInput = EditText(this).apply {
             hint = "Paste terms & conditions here, or share text to Centi from another app"
@@ -180,7 +184,7 @@ class MainActivity : Activity() {
 
         root.addView(
             tv(
-                "Centi is an AI tool, not a lawyer. It can miss things or get things wrong, so don't treat it as legal advice.",
+                "Centi is an AI tool, not a lawyer. It can miss things or get things wrong, so don't treat it as legal advice. With a free Google key, Google may use what you paste to improve its products, so only paste public terms and policies.",
                 12f,
                 color = MUTED
             ).spaced(24)

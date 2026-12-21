@@ -1,6 +1,6 @@
 package com.centi.app.domain
 
-import com.centi.app.data.ClaudeClient
+import com.centi.app.data.LlmClient
 import com.centi.app.data.ResultParser
 import com.centi.app.model.Analysis
 import com.centi.app.model.CentiException
@@ -14,8 +14,8 @@ interface PolicyAnalyzer {
     fun analyze(text: String): Analysis
 }
 
-class ClaudePolicyAnalyzer(
-    private val client: ClaudeClient,
+class LlmPolicyAnalyzer(
+    private val client: LlmClient,
     private val systemPrompt: String
 ) : PolicyAnalyzer {
 

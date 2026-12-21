@@ -10,9 +10,9 @@ import java.net.URL
 class ClaudeClient(
     private val apiKey: String,
     private val model: String = DEFAULT_MODEL
-) {
+) : LlmClient {
 
-    fun complete(systemPrompt: String, userText: String): String {
+    override fun complete(systemPrompt: String, userText: String): String {
         val body = JSONObject().apply {
             put("model", model)
             put("max_tokens", MAX_TOKENS)
